@@ -63,7 +63,7 @@
 nixos-config/
 ├── flake.nix                  # пин nixpkgs, nixosConfigurations.nixos
 ├── configuration.nix          # весь софт и сервисы
-├── hardware-configuration.nix # диски (UUID), initrd, микрокод
+├── hardware-configuration.nix # корень по метке nixos, /boot по UUID, initrd, микрокод
 ├── niri/
 │   ├── config.kdl             # ваш текущий конфиг niri (перенесён как есть)
 │   └── noctalia.kdl           # его часть с цветами (включается через include)
@@ -96,16 +96,17 @@ fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
    mount /dev/nvme0n1p3 /mnt
    mount --mkdir /dev/nvme0n1p1 /boot
    ```
-   В варианте B UUID корня будет **новым** — сгенерируй
-   `hardware-configuration.nix` сам:
-   ```bash
-   nixos-generate-config --root /mnt
-   ```
+   Метка `nixos` ставится **и в варианте A, и в варианте B** — именно по ней
+   система находит корень, поэтому `hardware-configuration.nix` править не
+   надо. Проверь только, что такая метка у одного раздела:
+   `lsblk -o NAME,LABEL`.
 
 4. **Скопируй этот каталог** (`flake.nix`, `configuration.nix`,
    `hardware-configuration.nix`, `niri/`, `noctalia/`) в `/mnt/etc/nixos/`
-   (на флешке, через `git clone` и т.п.). В варианте B оставь
-   сгенерированный `hardware-configuration.nix`, остальное замени.
+   (на флешке, через `git clone` и т.п.). Файл `hardware-configuration.nix`
+   из репозитория подходит для обоих вариантов: корень — по метке `nixos`,
+   `/boot` — по UUID EFI-раздела. Сгенерировать его самому (`nixos-generate-config --root /mnt`)
+   понадобится только для чистого диска, на котором EFI-раздела ещё нет.
 5. Установка:
    ```bash
    nixos-install --flake /mnt/etc/nixos#nixos
