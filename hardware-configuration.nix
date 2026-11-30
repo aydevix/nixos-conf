@@ -13,11 +13,16 @@
   boot.kernelModules = [ "kvm-amd" ];
   boot.extraModulePackages = [ ];
 
+  # Корень определяется по МЕТКЕ `nixos` (её ставит `mkfs.ext4 -L nixos`
+  # из README) — метка одинакова и для варианта A (p2), и для B (p3),
+  # поэтому файл править не нужно.
   fileSystems."/" =
-    { device = "/dev/disk/by-uuid/b836b69c-a55e-4475-a559-dc615450d1c5";
+    { device = "/dev/disk/by-label/nixos";
       fsType = "ext4";
     };
 
+  # /boot — EFI-раздел: он НЕ форматируется при установке, поэтому его UUID
+  # постоянный. Меняй только если ставишь на чистый диск с новым EFI.
   fileSystems."/boot" =
     { device = "/dev/disk/by-uuid/C644-1BD8";
       fsType = "vfat";
