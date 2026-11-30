@@ -17,8 +17,7 @@
 > sudo nixos-rebuild switch --flake /etc/nixos
 > ```
 >
-> Ниже — описание ветки `main`; на других ветках разделы «Состав», «Файлы»
-> и «Что обычно захочется поменять» описывают свою оболочку.
+> Ты на ветке **`kde-edition`**: KDE Plasma 6 + Plasma Login Manager.
 
 Железо: **AMD Ryzen 5 5600H · NVIDIA GTX 1650 Mobile + AMD iGPU (Cezanne) ·
 16 ГБ RAM · Wi-Fi MT7921 · экран 1920×1080@120**.
@@ -32,9 +31,8 @@
 
 | Компонент | Как реализован |
 |---|---|
-| niri 26.04 | `programs.niri.enable` (порталы, gnome-keyring, сессия по умолчанию) |
-| Noctalia 5.5.0 | пакет + автозапуск `spawn-at-startup "noctalia"` в конфиге niri; конфиги в `/etc/niri/` и `/etc/xdg/noctalia/` |
-| SDDM | `services.displayManager.sddm` (`wayland.enable`, `theme = "sddm-astronaut-theme"`), пакет `sddm-astronaut` |
+| KDE Plasma 6 | `services.desktopManager.plasma6.enable` (Wayland- и X11-сессии, KWin, xdg-порталы) |
+| Plasma Login Manager | `services.displayManager.plasma-login-manager.enable` — форк SDDM от KDE с грейтером на Plasma (с NixOS 26.05) |
 | NVIDIA PRIME offload | `hardware.nvidia.prime.offload` (AMD `PCI:5@0:0:0`, NVIDIA `PCI:1@0:0:0`), open-модули, `modesetting` |
 | Telegram, Firefox, Vim, mpv, OBS, Ghostty, Dolphin, ffmpeg, btop-cuda, ark, Discord, Audacity | пакеты из канала |
 | Freesm Launcher | официальный Flake |
@@ -63,17 +61,8 @@
 nixos-config/
 ├── flake.nix                  # пин nixpkgs, nixosConfigurations.nixos
 ├── configuration.nix          # весь софт и сервисы
-├── hardware-configuration.nix # диски (UUID), initrd, микрокод
-├── niri/
-│   ├── config.kdl             # ваш текущий конфиг niri (перенесён как есть)
-│   └── noctalia.kdl           # его часть с цветами (включается через include)
-└── noctalia/
-    └── config.toml            # ваш текущий конфиг Noctalia
+└── hardware-configuration.nix # диски (UUID), initrd, микрокод
 ```
-
-Системные конфиги кладутся в `/etc/niri/` и `/etc/xdg/noctalia/` — это
-fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
-файлы (домашняя папка сохраняется), используются они.
 
 ## Установка
 
@@ -103,7 +92,7 @@ fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
    ```
 
 4. **Скопируй этот каталог** (`flake.nix`, `configuration.nix`,
-   `hardware-configuration.nix`, `niri/`, `noctalia/`) в `/mnt/etc/nixos/`
+   `hardware-configuration.nix`) в `/mnt/etc/nixos/`
    (на флешке, через `git clone` и т.п.). В варианте B оставь
    сгенерированный `hardware-configuration.nix`, остальное замени.
 5. Установка:
@@ -135,11 +124,12 @@ nix build --dry-run /etc/nixos#nixosConfigurations.nixos.config.system.build.top
 ## Что обычно захочется поменять
 
 - **Часовой пояс** — `time.timeZone` в `configuration.nix`.
-- **Раскладка** — `input.keyboard.xkb` в `niri/config.kdl`
-  (сейчас `us,ru` + переключение Win+Space).
-- **Разрешение/частота экрана** — блок `output "eDP-1"` в `niri/config.kdl`.
-- **Обои/панель** — `noctalia/config.toml` (папка обоев:
-  `~/.config/niri/wallpapers`).
+- **Раскладка** — «Системные настройки → Клавиатура» (сейчас `us,ru`;
+  для раскладки консоли — `console.keyMap` в `configuration.nix`).
+- **Разрешение/частота экрана** — «Системные настройки → Мониторы»
+  (на ветке `main` это блок `output "eDP-1"` в `niri/config.kdl`).
+- **Обои/панель/экран входа** — «Системные настройки → Оформление»
+  и «Системные настройки → Экран входа» (KCM Plasma Login Manager).
 - **Загрузчик** — сейчас systemd-boot; для Limine (как в CachyOS):
   ```nix
   boot.loader.systemd-boot.enable = false;

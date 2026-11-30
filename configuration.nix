@@ -4,6 +4,9 @@
 #   GPU1: AMD Cezanne Vega  (05:00.0) — ведущий драйвер отображения (eDP-1, HDMI-A-1)
 #   Экран: 1920x1080@120, Wi-Fi MT7921, Realtek RTL8111, NVMe 1 ТБ
 #
+# Ветка «kde-edition»: KDE Plasma 6 + Plasma Login Manager
+# (вместо niri + Noctalia + SDDM из main).
+#
 # Подход: всё из готовых бинарников (cache.nixos.org), никакой локальной
 # компиляции. См. README.md.
 { config, pkgs, lib, freesmlauncher, ... }:
@@ -74,7 +77,8 @@ in
     LC_TELEPHONE = "ru_RU.UTF-8";
     LC_TIME = "ru_RU.UTF-8";
   };
-  # Раскладка консоли; переключение us/ru (Win+Space) настроено в niri/config.kdl
+  # Раскладка консоли; в Plasma переключение настраивается
+  # в «Системные настройки → Клавиатура».
   console.keyMap = "us";
 
   # ===================== Сеть и Bluetooth =====================
@@ -83,8 +87,8 @@ in
   hardware.bluetooth.enable = true;
   hardware.bluetooth.powerOnBoot = true;
 
-  # ===================== Сервисы, нужные Noctalia =====================
-  # (wifi, bluetooth, профили питания, батарея — по докам Noctalia для NixOS)
+  # ===================== Сервисы для ноутбука =====================
+  # (wifi, bluetooth, профили питания, батарея; нужны и Plasma)
   services.power-profiles-daemon.enable = true;
   services.upower.enable = true;
 
@@ -121,23 +125,13 @@ in
   hardware.graphics.enable = true; # OpenGL/Vulkan (mesa + NVIDIA)
 
   # ===================== Дисплейный менеджер =====================
-  services.displayManager.sddm = {
-    enable = true;
-    wayland.enable = true; # без него срабатывает assertion модуля sddm
-    theme = "sddm-astronaut-theme"; # тема из пакета sddm-astronaut (см. ниже)
-  };
+  # Plasma Login Manager — форк SDDM от KDE с грейтером на Plasma
+  # (в NixOS начиная с 26.05); sddm больше не используется.
+  services.displayManager.plasma-login-manager.enable = true;
 
-  # ===================== niri + XWayland =====================
-  programs.niri.enable = true; # сессия niri + xdg-порталы + gnome-keyring
-  programs.xwayland.enable = true;
-
-  # Системные конфиги niri и Noctalia (fallback).
-  # Пользовательские ~/.config/niri и ~/.config/noctalia имеют приоритет.
-  environment.etc = {
-    "niri/config.kdl".source = ./niri/config.kdl;
-    "niri/noctalia.kdl".source = ./niri/noctalia.kdl;
-    "xdg/noctalia/config.toml".source = ./noctalia/config.toml;
-  };
+  # ===================== KDE Plasma 6 =====================
+  # Сессии Wayland и X11, KWin, xdg-порталы, темы и системные настройки.
+  services.desktopManager.plasma6.enable = true;
 
   # ===================== Шрифты =====================
   fonts.packages = with pkgs; [
@@ -145,14 +139,12 @@ in
     noto-fonts-lgc-plus # латиница/кириллица/греческий
     noto-fonts-cjk-sans
     noto-fonts-color-emoji
-    adwaita-fonts # шрифт "Adwaita Sans" из конфига Noctalia
+    adwaita-fonts # шрифт "Adwaita Sans" для GTK-приложений
   ];
 
   # ===================== Пакеты =====================
   environment.systemPackages = with pkgs; [
     # --- из списка задачи ---
-    noctalia # панель/оболочка (запускается из конфига niri)
-    where-is-my-sddm-theme # тема SDDM (имя темы: sddm-astronaut-theme)
     firefox
     telegram-desktop
     vim
@@ -169,15 +161,11 @@ in
     # --- Java для Freesm Launcher / Minecraft ---
     jdk21
     opencode
-    # --- используются в конфигах niri/noctalia ---
+    # --- утилиты рабочего окружения ---
     git # нужен для работы с flake
-    xwayland-satellite # X11-приложения под niri (spawn-at-startup)
-    playerctl # мультимедиа-клавиши (binds в niri)
-    brightnessctl # яркость экрана (binds в niri)
-    wl-clipboard # буфер обмена Wayland (Super+V у Noctalia)
-    grim # скриншоты
-    slurp # выбор области для скриншотов
-    mpvpaper # плагин Noctalia noctalia/mpvpaper (видео-обои)
+    playerctl # мультимедиа-клавиши
+    brightnessctl # яркость экрана
+    wl-clipboard # буфер обмена Wayland
     xdg-utils
     desktop-file-utils
     libnotify # уведомления
