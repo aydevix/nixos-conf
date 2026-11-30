@@ -17,8 +17,8 @@
 > sudo nixos-rebuild switch --flake /etc/nixos
 > ```
 >
-> Ниже — описание ветки `main`; на других ветках разделы «Состав», «Файлы»
-> и «Что обычно захочется поменять» описывают свою оболочку.
+> Ты на ветке **`barebone`**: без оболочки и без дисплейного менеджера —
+> только консоль (TTY) + SSH. Подходит как минимальная система или сервер.
 
 Железо: **AMD Ryzen 5 5600H · NVIDIA GTX 1650 Mobile + AMD iGPU (Cezanne) ·
 16 ГБ RAM · Wi-Fi MT7921 · экран 1920×1080@120**.
@@ -32,26 +32,25 @@
 
 | Компонент | Как реализован |
 |---|---|
-| niri 26.04 | `programs.niri.enable` (порталы, gnome-keyring, сессия по умолчанию) |
-| Noctalia 5.5.0 | пакет + автозапуск `spawn-at-startup "noctalia"` в конфиге niri; конфиги в `/etc/niri/` и `/etc/xdg/noctalia/` |
-| SDDM | `services.displayManager.sddm` (`wayland.enable`, `theme = "sddm-astronaut-theme"`), пакет `sddm-astronaut` |
+| Без оболочки | ни `services.desktopManager.*`, ни `services.xserver.enable` — только TTY |
+| Без дисплейного менеджера | ни `services.displayManager.*`; вход только в текстовой консоли |
+| SSH | `services.openssh.enable` (`PermitRootLogin = "no"`) — удалённое администрирование |
 | NVIDIA PRIME offload | `hardware.nvidia.prime.offload` (AMD `PCI:5@0:0:0`, NVIDIA `PCI:1@0:0:0`), open-модули, `modesetting` |
-| Telegram, Firefox, Vim, mpv, OBS, Ghostty, Dolphin, ffmpeg, btop-cuda, ark, Discord, Audacity | пакеты из канала |
-| Freesm Launcher | официальный Flake |
+| Vim, micro, tmux, git, gh, ffmpeg, btop-cuda, fastfetch | пакеты из канала (только консольные) |
 
 ### Про CUDA / NVENC (важно)
 
 Глобальный флаг `nixpkgs.config.cudaSupport = true` **не включался**:
-он пересобирает `obs-studio` и `ffmpeg` локально (их бинарников в кэше
-тогда не будет). Аппаратное кодирование NVENC при этом **работает**:
+он пересобирает пакеты локально (их бинарников в кэше тогда не будет).
+Аппаратное кодирование при этом **работает**:
 
 - `ffmpeg` собран с `--enable-nvenc`/`--enable-nvdec` (динамическая
   линковка `nv-codec-headers`, CUDA не нужна);
-- `obs-studio` собран с `nv-codec-headers-12` и прогоняет
-  `addDriverRunpath` по своим `.so` — кодировщики NVIDIA в OBS доступны;
 - `hardware.nvidia.videoAcceleration = true` подключает
-  `nvidia-vaapi-driver`, плюс VAAPI AMD (radeonsi) для встроенного
-  видео в браузере.
+  `nvidia-vaapi-driver`, плюс VAAPI AMD (radeonsi) — аппаратное
+  декодирование доступно без единой локальной сборки;
+- сам NVIDIA-драйвер ставится ради CUDA/рендера: `btop-cuda` и
+  `nvidia-offload` работают даже без X-сервера.
 
 Если когда-нибудь понадобится настоящий CUDA — придётся добавить
 `nixpkgs.config.cudaSupport = true` и смириться с локальной сборкой
@@ -63,17 +62,8 @@
 nixos-config/
 ├── flake.nix                  # пин nixpkgs, nixosConfigurations.nixos
 ├── configuration.nix          # весь софт и сервисы
-├── hardware-configuration.nix # диски (UUID), initrd, микрокод
-├── niri/
-│   ├── config.kdl             # ваш текущий конфиг niri (перенесён как есть)
-│   └── noctalia.kdl           # его часть с цветами (включается через include)
-└── noctalia/
-    └── config.toml            # ваш текущий конфиг Noctalia
+└── hardware-configuration.nix # диски (UUID), initrd, микрокод
 ```
-
-Системные конфиги кладутся в `/etc/niri/` и `/etc/xdg/noctalia/` — это
-fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
-файлы (домашняя папка сохраняется), используются они.
 
 ## Установка
 
@@ -103,7 +93,7 @@ fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
    ```
 
 4. **Скопируй этот каталог** (`flake.nix`, `configuration.nix`,
-   `hardware-configuration.nix`, `niri/`, `noctalia/`) в `/mnt/etc/nixos/`
+   `hardware-configuration.nix`) в `/mnt/etc/nixos/`
    (на флешке, через `git clone` и т.п.). В варианте B оставь
    сгенерированный `hardware-configuration.nix`, остальное замени.
 5. Установка:
@@ -129,17 +119,19 @@ nix build --dry-run /etc/nixos#nixosConfigurations.nixos.config.system.build.top
 ```
 
 в выводе не должно быть строк `will be built` для пакетов из списка
-(допустимо `will be built` только для самого замка системы/`buildEnv`
-и для FHS-обёртки Freesm — они не компилируют исходники).
+(допустимо `will be built` только для самого замка системы/`buildEnv` —
+он не компилирует исходники).
 
 ## Что обычно захочется поменять
 
 - **Часовой пояс** — `time.timeZone` в `configuration.nix`.
-- **Раскладка** — `input.keyboard.xkb` в `niri/config.kdl`
-  (сейчас `us,ru` + переключение Win+Space).
-- **Разрешение/частота экрана** — блок `output "eDP-1"` в `niri/config.kdl`.
-- **Обои/панель** — `noctalia/config.toml` (папка обоев:
-  `~/.config/niri/wallpapers`).
+- **Раскладка консоли** — `console.keyMap` (сейчас `us`; русская раскладка
+  в TTY — `loadkeys ru`).
+- **SSH** — после настройки ключей стоит выставить
+  `services.openssh.settings.PasswordAuthentication = false`.
+- **Сеть/имя хоста** — `networking.hostName`, `networking.networkmanager`.
+- **Хотите десктоп?** — переключись на ветку `main` (niri), `kde-edition`,
+  `light` (Xfce) или `cosmic` и пересобери систему.
 - **Загрузчик** — сейчас systemd-boot; для Limine (как в CachyOS):
   ```nix
   boot.loader.systemd-boot.enable = false;
