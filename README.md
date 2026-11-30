@@ -1,5 +1,25 @@
 # NixOS-конфигурация для этого ноутбука
 
+> **Ветки.** Репозиторий содержит несколько вариантов одной системы —
+> они отличаются оболочкой (рабочим окружением), дисплейным менеджером
+> и набором пакетов; железо, загрузчик и базовые сервисы одинаковы:
+>
+> | Ветка | Оболочка | Дисплейный менеджер |
+> |---|---|---|
+> | `main` | niri (Wayland) + Noctalia | SDDM + тема astronaut |
+> | `kde-edition` | KDE Plasma 6 | Plasma Login Manager |
+> | `light` | Xfce (X11) | LightDM |
+> | `cosmic` | COSMIC (Wayland) | COSMIC Login (`cosmic-greeter`) |
+> | `barebone` | без оболочки: консоль/минимал, вариант для сервера | — |
+>
+> ```bash
+> git switch kde-edition            # переключиться на вариант
+> sudo nixos-rebuild switch --flake /etc/nixos
+> ```
+>
+> Ниже — описание ветки `main`; на других ветках разделы «Состав», «Файлы»
+> и «Что обычно захочется поменять» описывают свою оболочку.
+
 Железо: **AMD Ryzen 5 5600H · NVIDIA GTX 1650 Mobile + AMD iGPU (Cezanne) ·
 16 ГБ RAM · Wi-Fi MT7921 · экран 1920×1080@120**.
 
@@ -41,7 +61,7 @@
 
 ```
 nixos-config/
-├── flake.nix                  # пин nixpkgs, nixosConfigurations.cachy
+├── flake.nix                  # пин nixpkgs, nixosConfigurations.nixos
 ├── configuration.nix          # весь софт и сервисы
 ├── hardware-configuration.nix # диски (UUID), initrd, микрокод
 ├── niri/
@@ -88,7 +108,7 @@ fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
    сгенерированный `hardware-configuration.nix`, остальное замени.
 5. Установка:
    ```bash
-   nixos-install --flake /mnt/etc/nixos#cachy
+   nixos-install --flake /mnt/etc/nixos#nixos
    ```
    Затем задай пароль пользователя (root-пароль спросит установщик):
    ```bash
@@ -99,13 +119,13 @@ fallback: если в `~/.config/niri/` и `~/.config/noctalia/` уже есть
 ## После установки
 
 ```bash
-sudo nixos-rebuild switch --flake /etc/nixos#cachy   # применение изменений
+sudo nixos-rebuild switch --flake /etc/nixos#nixos   # применение изменений
 ```
 
 Проверка, что всё скачивается, а не собирается:
 
 ```bash
-nix build --dry-run /etc/nixos#nixosConfigurations.cachy.config.system.build.toplevel
+nix build --dry-run /etc/nixos#nixosConfigurations.nixos.config.system.build.toplevel
 ```
 
 в выводе не должно быть строк `will be built` для пакетов из списка
