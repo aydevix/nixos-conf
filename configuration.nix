@@ -132,6 +132,7 @@ in
   # ===================== KDE Plasma 6 =====================
   # Сессии Wayland и X11, KWin, xdg-порталы, темы и системные настройки.
   services.desktopManager.plasma6.enable = true;
+  programs.kde-pim.enable = false;
 
   # ===================== Шрифты =====================
   fonts.packages = with pkgs; [
